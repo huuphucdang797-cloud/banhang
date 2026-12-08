@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Bán hàng</title>
+<title>Nhà Sách Đức Trí</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@
 :root{--ink:#14213d;--blue:#1e3a8a;--blue2:#2747b8;--yel:#ffc83d;--bg:#f4f6fb;--card:#fff;--line:#e3e7f0;--mut:#64708a;--red:#d63a3a;--grn:#178a4c;--r:14px}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg) repeating-linear-gradient(0deg,transparent 0 27px,#e6ebf6 27px 28px);color:var(--ink);font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 input,select,textarea{font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;width:100%;outline:none}
@@ -36,19 +36,60 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0
 
 <!-- ============ ĐĂNG NHẬP ============ -->
 <style>
-#login{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--blue) repeating-linear-gradient(0deg,transparent 0 31px,#ffffff10 31px 32px)}
-.lg-card{background:#fff;border-radius:20px;padding:28px 24px;width:min(380px,100%);box-shadow:0 20px 50px #0004}
-.pencil{height:14px;border-radius:7px 2px 2px 7px;background:linear-gradient(90deg,#f6a6a6 0 12%,#c9ced8 12% 18%,var(--yel) 18% 86%,#f3d6a8 86% 94%,#333 94%);margin-bottom:20px}
-.lg-card h1{font-size:26px;line-height:1.1;margin:0 0 4px}
-.lg-card label{display:block;font-weight:600;margin:16px 0 6px;font-size:14px}
-#pin{font-size:28px;letter-spacing:10px;text-align:center}
-#lgErr{color:var(--red);min-height:22px;margin-top:10px;font-size:14px}
+#login{min-height:100%;position:relative;overflow:hidden;display:grid;place-items:center;padding:28px 18px;
+  background:radial-gradient(120% 80% at 15% 0%,#3557d6 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#0f8f8a 0%,transparent 55%),linear-gradient(160deg,#1a2f7a,#0f1d4f)}
+#login .deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#login .deco .f{animation:bob 7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+#login .deco .f:nth-child(2n){animation-duration:9s;animation-delay:-3s}
+@keyframes bob{50%{transform:translateY(-10px) rotate(3deg)}}
+.lg-card{position:relative;z-index:1;background:#fffdf7;border-radius:24px;padding:26px 22px 22px;width:min(390px,100%);
+  box-shadow:0 30px 60px #0007,0 0 0 6px #ffffff22;
+  background-image:linear-gradient(90deg,transparent 30px,#f3a6a644 30px 32px,transparent 32px),repeating-linear-gradient(0deg,transparent 0 31px,#cfe0ff66 31px 32px)}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.brand svg{flex:none}
+.lg-card h1{font-size:27px;line-height:1.05;margin:0;color:#14213d;font-weight:800}
+.lg-card .tag2{color:#0f8f8a;font-weight:600;font-size:14px;margin-top:3px}
+.lg-card label{display:block;font-weight:700;margin:18px 0 6px;font-size:14px;color:#14213d}
+#pin{font-size:28px;letter-spacing:12px;text-align:center;height:58px;background:#fff}
+#devName{background:#fff}
+#lgErr{color:var(--red);min-height:22px;margin-top:10px;font-size:14px;font-weight:600}
+#lgBtn{background:linear-gradient(90deg,#ffc83d,#ffb020);color:#3a2a00;box-shadow:0 6px 0 #c98a00;margin-top:2px}
+#lgBtn:active{transform:translateY(3px);box-shadow:0 3px 0 #c98a00}
+.lg-foot{text-align:center;color:#c8d6ff;font-size:13px;margin-top:16px;position:relative;z-index:1}
 </style>
 <section id="login">
+  <svg class="deco" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <g id="pcl"><rect x="0" y="0" width="150" height="20" rx="3" fill="#ffc83d"/><rect x="0" y="0" width="150" height="7" fill="#ffd970"/><rect x="-22" y="0" width="22" height="20" rx="4" fill="#f59a9a"/><rect x="-6" y="0" width="8" height="20" fill="#c9ced8"/><path d="M150 0 L178 10 L150 20 Z" fill="#f3d6a8"/><path d="M170 7 L178 10 L170 13 Z" fill="#333"/></g>
+      <g id="rul"><rect width="170" height="34" rx="4" fill="#9fe3d6" opacity=".9"/><g stroke="#0f6b66" stroke-width="2">
+        <path d="M12 0v14M24 0v8M36 0v14M48 0v8M60 0v14M72 0v8M84 0v14M96 0v8M108 0v14M120 0v8M132 0v14M144 0v8M156 0v14"/></g></g>
+      <g id="nbk"><rect width="90" height="116" rx="8" fill="#ff7b7b"/><rect x="14" width="76" height="116" rx="6" fill="#ff9a8a"/><rect x="26" y="24" width="52" height="22" rx="4" fill="#fff" opacity=".9"/><g fill="#fff"><circle cx="7" cy="20" r="3"/><circle cx="7" cy="44" r="3"/><circle cx="7" cy="68" r="3"/><circle cx="7" cy="92" r="3"/></g></g>
+      <g id="cry"><rect width="16" height="70" rx="3" fill="currentColor"/><path d="M0 0 L8 -16 L16 0Z" fill="currentColor"/><rect y="20" width="16" height="22" fill="#fff" opacity=".35"/></g>
+      <g id="ers"><rect width="54" height="28" rx="6" fill="#fff"/><rect width="22" height="28" rx="6" fill="#5b8def"/></g>
+      <g id="str"><path d="M0 -12 L3.5 -3.5 12 0 3.5 3.5 0 12 -3.5 3.5 -12 0 -3.5 -3.5Z" fill="#ffe08a"/></g>
+    </defs>
+    <g opacity=".95">
+      <g class="f"><use href="#pcl" transform="translate(-30 90) rotate(-18)"/></g>
+      <g class="f"><use href="#nbk" transform="translate(300 40) rotate(14)"/></g>
+      <g class="f"><use href="#rul" transform="translate(250 650) rotate(-24)"/></g>
+      <g class="f" style="color:#7c5cff"><use href="#cry" transform="translate(40 640) rotate(22)"/></g>
+      <g class="f" style="color:#2ec4b6"><use href="#cry" transform="translate(70 660) rotate(8)"/></g>
+      <g class="f"><use href="#ers" transform="translate(320 520) rotate(-12)"/></g>
+      <g class="f"><use href="#pcl" transform="translate(230 760) rotate(-8) scale(.8)"/></g>
+      <g class="f"><use href="#str" transform="translate(70 250)"/></g>
+      <g class="f"><use href="#str" transform="translate(350 300) scale(.7)"/></g>
+      <g class="f"><use href="#str" transform="translate(190 60) scale(.6)"/></g>
+      <g class="f"><use href="#str" transform="translate(30 470) scale(.8)"/></g>
+    </g>
+  </svg>
+  <div style="width:min(390px,100%)">
   <form class="lg-card" id="lgForm">
-    <div class="pencil"></div>
-    <h1 id="lgShop">Bán hàng</h1>
-    <div class="mut">Quét mã · tính tiền · in hóa đơn</div>
+    <div class="brand">
+      <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="#1e3a8a"/>
+        <path d="M11 17c6-2 12-1 18 3v24c-6-4-12-5-18-3z" fill="#fff"/><path d="M47 17c-6-2-12-1-18 3v24c6-4 12-5 18-3z" fill="#dbe6ff"/>
+        <g transform="translate(36 8) rotate(40)"><rect width="7" height="26" rx="1.5" fill="#ffc83d"/><path d="M0 26 L3.5 33 L7 26Z" fill="#f3d6a8"/><rect width="7" height="5" rx="1.5" fill="#f59a9a"/></g></svg>
+      <div><h1 id="lgShop">Nhà Sách Đức Trí</h1><div class="tag2">Dụng cụ học tập · Văn phòng phẩm</div></div>
+    </div>
     <label for="pin">Mã PIN</label>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
     <label for="devName">Tên máy này</label>
@@ -56,14 +97,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0
       <option>Máy 1</option><option>Máy 2</option><option>Máy 3</option><option>Máy tính quầy</option>
     </select>
     <div id="lgErr"></div>
-    <button class="btn b-pri b-big" id="lgBtn">Vào bán hàng</button>
+    <button class="btn b-big" id="lgBtn">Vào bán hàng →</button>
   </form>
+  <div class="lg-foot">Quét mã · tính tiền · in hóa đơn</div>
+  </div>
 </section>
 
 <!-- ============ APP ============ -->
 <style>
 #app{min-height:100%;display:flex;flex-direction:column}
-.top{background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px);position:sticky;top:0;z-index:20}
+.top{background:linear-gradient(100deg,#1a2f7a,#2747b8 70%,#0f8f8a);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px);position:sticky;top:0;z-index:20}
 .top b{font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{background:#ffffff1f;border-radius:99px;padding:4px 10px;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--yel);color:#3a2a00;font-weight:700}
@@ -87,6 +130,7 @@ h2{font-size:22px;margin:0 0 12px;line-height:1.15}
 </style>
 <div id="app" class="hide">
   <header class="top">
+    <svg width="30" height="30" viewBox="0 0 58 58" aria-hidden="true" style="flex:none"><rect width="58" height="58" rx="16" fill="#fff"/><path d="M11 17c6-2 12-1 18 3v24c-6-4-12-5-18-3z" fill="#1e3a8a"/><path d="M47 17c-6-2-12-1-18 3v24c6-4 12-5 18-3z" fill="#2747b8"/><g transform="translate(36 8) rotate(40)"><rect width="7" height="26" rx="1.5" fill="#ffc83d"/><path d="M0 26 L3.5 33 L7 26Z" fill="#f3d6a8"/></g></svg>
     <b id="shopName">Cửa hàng</b>
     <span class="chip hide" id="prnChip">🖨 Máy in: bật</span>
     <span class="chip" id="devChip">Máy 1</span>
@@ -493,6 +537,7 @@ function searchProducts(q, lim = 12) {
 
 /* ====================== ĐĂNG NHẬP ====================== */
 $('devName').value = S.dev;
+if (ls.get('shop', '')) $('lgShop').textContent = ls.get('shop', '');
 $('lgForm').addEventListener('submit', async e => {
   e.preventDefault();
   S.pin = $('pin').value.trim(); S.dev = $('devName').value; ls.set('dev', S.dev);
@@ -507,7 +552,7 @@ $('lgForm').addEventListener('submit', async e => {
 });
 function enterApp() {
   $('login').classList.add('hide'); $('app').classList.remove('hide');
-  $('shopName').textContent = S.settings.TenCuaHang || 'Cửa hàng';
+  $('shopName').textContent = S.settings.TenCuaHang || 'Nhà Sách Đức Trí'; ls.set('shop', S.settings.TenCuaHang || '');
   $('devChip').textContent = S.dev;
   $('prnMode').checked = S.prnMode; applyPrnMode();
   $('pRemote').checked = !S.prnMode && !/máy tính/i.test(S.dev);
