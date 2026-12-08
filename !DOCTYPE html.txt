@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bán hàng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quầy thu ngân tiệm văn phòng phẩm — nhanh, rõ, tin cậy
+   IDEA: cây bút chì vàng + trang vở kẻ xanh; tổng tiền to như bảng giá
+   COLOUR: xanh mực #1e3a8a chủ đạo, vàng bút chì #ffc83d nhấn, nền trắng giấy */
+:root{--ink:#14213d;--blue:#1e3a8a;--blue2:#2747b8;--yel:#ffc83d;--bg:#f4f6fb;--card:#fff;--line:#e3e7f0;--mut:#64708a;--red:#d63a3a;--grn:#178a4c;--r:14px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select,textarea{font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 3px #2747b822}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.b-pri{background:var(--blue);color:#fff}.b-pri:active{background:var(--blue2)}
+.b-yel{background:var(--yel);color:#3a2a00}
+.b-gh{background:#fff;border:1.5px solid var(--line)}
+.b-red{background:#fff;border:1.5px solid #f2c4c4;color:var(--red)}
+.b-big{min-height:56px;font-size:18px;width:100%}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:14px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ ĐĂNG NHẬP ============ -->
+<style>
+#login{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--blue) repeating-linear-gradient(0deg,transparent 0 31px,#ffffff10 31px 32px)}
+.lg-card{background:#fff;border-radius:20px;padding:28px 24px;width:min(380px,100%);box-shadow:0 20px 50px #0004}
+.pencil{height:14px;border-radius:7px 2px 2px 7px;background:linear-gradient(90deg,#f6a6a6 0 12%,#c9ced8 12% 18%,var(--yel) 18% 86%,#f3d6a8 86% 94%,#333 94%);margin-bottom:20px}
+.lg-card h1{font-size:26px;line-height:1.1;margin:0 0 4px}
+.lg-card label{display:block;font-weight:600;margin:16px 0 6px;font-size:14px}
+#pin{font-size:28px;letter-spacing:10px;text-align:center}
+#lgErr{color:var(--red);min-height:22px;margin-top:10px;font-size:14px}
+</style>
+<section id="login">
+  <form class="lg-card" id="lgForm">
+    <div class="pencil"></div>
+    <h1 id="lgShop">Bán hàng</h1>
+    <div class="mut">Quét mã · tính tiền · in hóa đơn</div>
+    <label for="pin">Mã PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <label for="devName">Tên máy này</label>
+    <select id="devName">
+      <option>Máy 1</option><option>Máy 2</option><option>Máy 3</option><option>Máy tính quầy</option>
+    </select>
+    <div id="lgErr"></div>
+    <button class="btn b-pri b-big" id="lgBtn">Vào bán hàng</button>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<style>
+#app{min-height:100%;display:flex;flex-direction:column}
+.top{background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px);position:sticky;top:0;z-index:20}
+.top b{font-size:17px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{background:#ffffff1f;border-radius:99px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--yel);color:#3a2a00;font-weight:700}
+.tabs{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 max(3vw,8px);position:sticky;top:52px;z-index:19;overflow-x:auto}
+.tabs button{padding:13px 14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;flex:none}
+.tabs button.act{color:var(--blue);border-color:var(--yel)}
+.tabs .ti{display:none}
+main{flex:1;width:100%;max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+h2{font-size:22px;margin:0 0 12px;line-height:1.15}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1 1 160px}
+@media(max-width:700px){
+  .tabs{position:fixed;bottom:0;top:auto;left:0;right:0;justify-content:space-around;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom)}
+  .tabs{overflow:hidden;gap:0}
+  .tabs button{padding:8px 1px 10px;font-size:11px;line-height:1.15;white-space:normal;text-align:center;border-bottom:0;border-top:3px solid transparent;flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tabs .ti{display:block;width:22px;height:22px}
+  .tabs button.act{border-top-color:var(--yel)}
+  main{padding-bottom:180px}
+}
+</style>
+<div id="app" class="hide">
+  <header class="top">
+    <b id="shopName">Cửa hàng</b>
+    <span class="chip hide" id="prnChip">🖨 Máy in: bật</span>
+    <span class="chip" id="devChip">Máy 1</span>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-v="ban" class="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/></svg><span>Bán hàng</span></button>
+    <button data-v="hd"None><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Hóa đơn</span></button>
+    <button data-v="hh"None><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span>Hàng hóa</span></button>
+    <button data-v="nk"None><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Nhập kho</span></button>
+    <button data-v="bc"None><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Báo cáo</span></button>
+    <button data-v="cd"None><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ti"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Cài đặt</span></button>
+  </nav>
+  <main>
+
+<!-- ---------- BÁN HÀNG ---------- -->
+<style>
+.sell{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}
+@media(max-width:900px){.sell{grid-template-columns:minmax(0,1fr)}}
+.scan{background:#0d1b3d;border-radius:var(--r);overflow:hidden;position:relative;aspect-ratio:4/3;max-height:42vh;width:100%;display:grid;place-items:center;color:#c8d2ec;text-align:center}
+.scan #reader{position:absolute;inset:0}
+.scan #reader video{width:100%!important;height:100%!important;object-fit:cover}
+.scan .ph{padding:20px;position:relative;z-index:1}
+.scan .ph svg{display:block;margin:0 auto 10px}
+.flash{position:absolute;inset:0;border:5px solid var(--yel);border-radius:var(--r);opacity:0;pointer-events:none;z-index:3}
+.flash.go{animation:fl .5s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.scanBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.search{position:relative;margin-top:10px}
+.search input{padding-left:42px;height:50px}
+.search svg{position:absolute;left:13px;top:15px}
+.sres{position:absolute;left:0;right:0;top:54px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0002;z-index:15;max-height:320px;overflow:auto}
+.sres button{display:flex;width:100%;text-align:left;padding:11px 14px;gap:10px;border-bottom:1px solid var(--line);align-items:center}
+.sres button:hover,.sres button.hl{background:#eef2ff}
+.cart h3{margin:0;font-size:17px}
+.cl{list-style:none;margin:10px 0 0;padding:0}
+.ci{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px dashed var(--line)}
+.ci .nm{font-weight:600;line-height:1.3}
+.ci .sub{grid-column:1;font-size:13px;color:var(--mut)}
+.ci .tt{grid-row:1/3;grid-column:2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.qty button{width:40px;height:38px;font-size:20px;font-weight:700;color:var(--blue)}
+.qty input{width:52px;border:0;border-radius:0;text-align:center;padding:6px 2px;height:38px}
+.ci.new{animation:nw .6s}
+@keyframes nw{from{background:#fff6d6}to{background:transparent}}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+.paybar{position:sticky;bottom:0;margin-top:12px;background:var(--blue);color:#fff;border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:10}
+.paybar .lbl{font-size:13px;opacity:.8}
+.paybar .big{font-size:clamp(26px,6vw,36px);font-weight:800;line-height:1}
+@media(max-width:700px){.paybar{position:fixed;left:8px;right:8px;bottom:calc(62px + env(safe-area-inset-bottom))}}
+</style>
+<section id="v-ban" class="view">
+  <div class="sell">
+    <div>
+      <div class="scan" id="scanBox">
+        <div id="reader"></div>
+        <div class="ph" id="scanPh">
+          <svg width="64" height="44" viewBox="0 0 64 44" fill="none"><g fill="#ffc83d"><rect x="2" y="2" width="3" height="40"/><rect x="9" y="2" width="1.5" height="40"/><rect x="14" y="2" width="4" height="40"/><rect x="22" y="2" width="1.5" height="40"/><rect x="27" y="2" width="3" height="40"/><rect x="34" y="2" width="1.5" height="40"/><rect x="39" y="2" width="5" height="40"/><rect x="48" y="2" width="1.5" height="40"/><rect x="53" y="2" width="3" height="40"/><rect x="59" y="2" width="2" height="40"/></g></svg>
+          <div id="scanMsg">Bấm <b>Bật camera</b> rồi đưa mã vạch vào khung.<br><span class="mut" style="color:#9fb0d8">Ở máy tính: dùng máy quét USB, quét thẳng vào ô tìm hàng.</span></div>
+        </div>
+        <div class="flash" id="flash"></div>
+      </div>
+      <div class="scanBtns">
+        <button class="btn b-yel" id="camBtn">📷 Bật camera</button>
+        <label class="btn b-gh" for="photoIn">🖼 Chụp ảnh mã</label>
+        <input type="file" id="photoIn" accept="image/*" capture="environment" class="hide">
+      </div>
+      <div class="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64708a" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="q" placeholder="Tìm tên hàng hoặc gõ/quét mã vạch…" autocomplete="off" enterkeyhint="search">
+        <div class="sres hide" id="sres"></div>
+      </div>
+    </div>
+    <div class="card cart">
+      <div class="row"><h3 class="grow">Giỏ hàng <span class="mut" id="cartCnt"></span></h3><button class="btn b-gh" id="clearCart" style="min-height:38px">Xóa hết</button></div>
+      <ul class="cl" id="cartList"></ul>
+      <div class="paybar">
+        <div class="grow"><div class="lbl">Tổng tiền</div><div class="big num" id="cartTotal">0</div></div>
+        <button class="btn b-yel" id="payBtn" style="min-height:52px;font-size:17px">Thanh toán →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ---------- HÓA ĐƠN ---------- -->
+<style>
+.list{list-style:none;margin:0;padding:0}
+.li{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.li:hover{background:#f8f9fd}
+.li .m{flex:1}
+.li .m b{display:block}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef2ff;color:var(--blue)}
+.tag.red{background:#fde8e8;color:var(--red)}.tag.yel{background:#fff3cf;color:#7a5600}.tag.grn{background:#e3f5ea;color:var(--grn)}
+.sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi .v{font-size:clamp(18px,4vw,26px);font-weight:800}
+.kpi .k{font-size:13px;color:var(--mut)}
+</style>
+<section id="v-hd" class="view hide">
+  <div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">Hóa đơn</h2><input type="date" id="hdDay" style="width:auto"><button class="btn b-gh" id="hdLoad">Tải</button></div>
+  <div class="sum3" id="hdSum"></div>
+  <div class="card"><ul class="list" id="hdList"></ul></div>
+</section>
+
+<!-- ---------- HÀNG HÓA ---------- -->
+<section id="v-hh" class="view hide">
+  <div class="row" style="margin-bottom:12px">
+    <h2 class="grow" style="margin:0">Hàng hóa <span class="mut" id="hhCnt"></span></h2>
+    <button class="btn b-gh" id="impBtn">⬆ Nhập Excel</button>
+    <input type="file" id="impFile" accept=".xlsx,.xls,.csv" class="hide">
+    <button class="btn b-pri" id="addP">+ Thêm hàng</button>
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    <input id="hhQ" class="grow" placeholder="Tìm theo tên, mã, nhóm…">
+    <select id="hhF" style="width:auto"><option value="">Tất cả</option><option value="low">Sắp hết / hết hàng</option></select>
+  </div>
+  <div class="card"><ul class="list" id="hhList"></ul><div class="mut" id="hhMore" style="text-align:center;padding:8px"></div></div>
+</section>
+
+<!-- ---------- NHẬP KHO ---------- -->
+<section id="v-nk" class="view hide">
+  <h2>Nhập kho</h2>
+  <div class="mut" style="margin-bottom:10px">Quét mã hoặc tìm hàng để thêm vào phiếu nhập. Tồn kho cộng thêm khi bấm Lưu.</div>
+  <div class="search" style="margin-top:0">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64708a" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="nkQ" placeholder="Tìm hoặc quét mã hàng nhập…" autocomplete="off">
+    <div class="sres hide" id="nkRes"></div>
+  </div>
+  <div class="row" style="margin:8px 0"><button class="btn b-yel" id="nkCam">📷 Quét bằng camera</button></div>
+  <div class="card" style="margin-top:6px"><ul class="cl" id="nkList" style="margin:0"></ul>
+    <input id="nkNote" placeholder="Ghi chú (nhà cung cấp, số phiếu…)" style="margin-top:10px">
+    <button class="btn b-pri b-big" id="nkSave" style="margin-top:10px">Lưu phiếu nhập</button>
+  </div>
+</section>
+
+<!-- ---------- BÁO CÁO ---------- -->
+<style>
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:92px minmax(0,1fr) 110px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;background:var(--blue);border-radius:4px}
+.bar span:last-child{text-align:right}
+@media(max-width:500px){.bar{grid-template-columns:62px minmax(0,1fr) 92px;font-size:13px}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right}
+</style>
+<section id="v-bc" class="view hide">
+  <h2>Báo cáo doanh thu</h2>
+  <div class="row">
+    <button class="btn b-gh" data-p="0">Hôm nay</button><button class="btn b-gh" data-p="7">7 ngày</button><button class="btn b-gh" data-p="m">Tháng này</button>
+    <input type="date" id="bcFrom" style="width:auto"> <span>→</span> <input type="date" id="bcTo" style="width:auto">
+    <button class="btn b-pri" id="bcGo">Xem</button>
+  </div>
+  <div id="bcOut"></div>
+</section>
+
+<!-- ---------- CÀI ĐẶT ---------- -->
+<style>
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:5px}
+.form .full{grid-column:1/-1}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+.sw{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;background:#fff8e1;border:1.5px solid #ffe08a;margin-bottom:14px}
+.sw input{width:26px;height:26px;flex:none}
+</style>
+<section id="v-cd" class="view hide">
+  <h2>Cài đặt</h2>
+  <label class="sw"><input type="checkbox" id="prnMode"><span><b>Máy này là máy in ở quầy</b><br><span class="mut">Bật ở máy tính nối máy in. Hóa đơn từ các điện thoại sẽ tự in ra tại đây (để tab này mở).</span></span></label>
+  <div class="card">
+    <div class="form" id="setForm">
+      <label class="full">Tên cửa hàng<input data-k="TenCuaHang"></label>
+      <label class="full">Địa chỉ<input data-k="DiaChi"></label>
+      <label>Số điện thoại<input data-k="SDT"></label>
+      <label>Khổ giấy in<select data-k="KhoGiay"><option>A5</option><option>A4</option><option>80mm</option></select></label>
+      <label>Mã ngân hàng (VietQR)<input data-k="NganHang" placeholder="VCB, TCB, MB…"></label>
+      <label>Số tài khoản<input data-k="SoTaiKhoan" inputmode="numeric"></label>
+      <label>Chủ tài khoản<input data-k="ChuTaiKhoan" placeholder="NGUYEN VAN A"></label>
+      <label>Hết hàng vẫn cho bán?<select data-k="ChoBanAm"><option value="CO">Có (tồn kho âm)</option><option value="KHONG">Không, chặn lại</option></select></label>
+      <label class="full">Lời cảm ơn cuối hóa đơn<input data-k="LoiCamOn"></label>
+      <label>Đổi mã PIN (để trống = giữ nguyên)<input data-k="MaPIN" type="password" inputmode="numeric"></label>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn b-pri" id="setSave">Lưu cài đặt</button><button class="btn b-gh" id="testPrint">In thử</button><span class="grow"></span><button class="btn b-red" id="logout">Đăng xuất</button></div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<!-- ============ HỘP THOẠI ============ -->
+<style>
+.modal{position:fixed;inset:0;background:#0b1430aa;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:701px){.modal{align-items:center}.sheet{border-radius:20px}}
+.sheet h3{margin:0 0 12px;font-size:20px;display:flex;align-items:center}
+.sheet h3 .x{margin-left:auto;font-size:26px;width:44px;height:44px;color:var(--mut)}
+.payTotal{background:var(--blue);color:#fff;border-radius:14px;padding:14px;text-align:center}
+.payTotal .big{font-size:40px;font-weight:800;line-height:1.1}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#eef1f8;border-radius:12px;padding:4px;margin:12px 0}
+.seg button{min-height:44px;border-radius:9px;font-weight:700;color:var(--mut)}
+.seg button.act{background:#fff;color:var(--blue);box-shadow:0 2px 6px #0001}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.quick button{min-height:42px;border-radius:10px;border:1.5px solid var(--line);font-weight:600;font-size:14px}
+.change{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:18px}
+.change b{font-size:28px;color:var(--grn)}
+.qr{text-align:center;margin-top:8px}
+.qr img{width:220px;max-width:100%;border-radius:12px;border:1px solid var(--line)}
+.fl{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+.chk{display:flex;gap:10px;align-items:center;margin:14px 0;font-weight:600}
+.chk input{width:22px;height:22px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#14213d;color:#fff;padding:11px 18px;border-radius:12px;z-index:90;font-weight:600;box-shadow:0 10px 30px #0004;max-width:92vw;text-align:center}
+#toast.err{background:var(--red)}
+#busy{position:fixed;inset:0;z-index:80;background:#fff6;display:grid;place-items:center}
+#busy div{width:44px;height:44px;border:4px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.rcpWrap{background:#eef1f8;border-radius:12px;padding:12px;max-height:50vh;overflow:auto}
+.rcpWrap .rcp{background:#fff;margin:0 auto;box-shadow:0 4px 14px #0002;max-width:100%}
+@media(max-width:600px){.rcpWrap .rcp{width:auto!important;font-size:12px;padding:10px}}
+</style>
+<div class="modal hide" id="mPay"><div class="sheet">
+  <h3>Thanh toán <button class="x" data-close>×</button></h3>
+  <div class="payTotal"><div class="mut" style="color:#c8d2ec">Khách cần trả</div><div class="big num" id="pTotal">0</div><div class="num" id="pSub" style="font-size:14px;opacity:.85"></div></div>
+  <label class="fl" for="pDisc">Giảm giá (số tiền hoặc %, vd: 10000 hoặc 10%)</label>
+  <input id="pDisc" inputmode="decimal" placeholder="0">
+  <div class="seg" id="pMethod"><button data-m="TM" class="act">💵 Tiền mặt</button><button data-m="CK">🏦 Chuyển khoản</button></div>
+  <div id="pCash">
+    <label class="fl" for="pGiven">Khách đưa</label>
+    <input id="pGiven" inputmode="numeric" placeholder="Để trống nếu khách đưa đủ">
+    <div class="quick" id="pQuick"></div>
+    <div class="change"><span>Tiền thối</span><b class="num" id="pChange">0</b></div>
+  </div>
+  <div id="pBank" class="hide"><div class="qr" id="pQr"></div></div>
+  <label class="chk" id="pRemoteWrap"><input type="checkbox" id="pRemote" checked> Gửi in tại máy in quầy</label>
+  <button class="btn b-yel b-big" id="pDone">Hoàn tất &amp; in hóa đơn</button>
+</div></div>
+
+<div class="modal hide" id="mRcp"><div class="sheet">
+  <h3 id="rcpTitle">Hóa đơn <button class="x" data-close>×</button></h3>
+  <div class="rcpWrap" id="rcpPrev"></div>
+  <div class="row" style="margin-top:12px" id="rcpBtns"></div>
+</div></div>
+
+<div class="modal hide" id="mProd"><div class="sheet">
+  <h3 id="mpTitle">Thêm hàng <button class="x" data-close>×</button></h3>
+  <div class="form">
+    <label class="full">Mã vạch<span class="row"><input id="fMa" class="grow" inputmode="numeric"><button class="btn b-gh" id="fMaScan" type="button" style="min-height:44px">📷</button><button class="btn b-gh" id="fMaGen" type="button" style="min-height:44px" title="Tạo mã cho hàng không có mã vạch">Tạo mã</button></span></label>
+    <label class="full">Tên hàng<input id="fTen"></label>
+    <label>Giá bán<input id="fGia" inputmode="numeric"></label>
+    <label>Giá vốn<input id="fVon" inputmode="numeric"></label>
+    <label>Đơn vị<input id="fDv" list="dvList" placeholder="Cây, Cuốn, Hộp…"></label>
+    <label>Nhóm hàng<input id="fNhom" list="nhomList" placeholder="Bút, Vở, Cặp…"></label>
+    <label>Tồn kho<input id="fTon" inputmode="numeric"></label>
+    <label>Báo sắp hết khi còn<input id="fMin" inputmode="numeric" placeholder="vd 10"></label>
+  </div>
+  <datalist id="dvList"><option>Cái</option><option>Cây</option><option>Cuốn</option><option>Hộp</option><option>Bộ</option><option>Xấp</option><option>Lốc</option><option>Ram</option></datalist>
+  <datalist id="nhomList"></datalist>
+  <div class="row" style="margin-top:14px"><button class="btn b-red hide" id="fDel">Xóa</button><span class="grow"></span><button class="btn b-pri" id="fSave">Lưu</button></div>
+  <div class="mut" id="fAddCart" style="margin-top:8px"></div>
+</div></div>
+
+<div class="modal hide" id="mCam"><div class="sheet">
+  <h3>Quét mã <button class="x" data-close>×</button></h3>
+  <div class="scan" style="max-height:none"><div id="reader2"></div></div>
+  <label class="btn b-gh" for="photoIn2" style="width:100%;margin-top:8px">🖼 Chụp ảnh mã thay thế</label>
+  <input type="file" id="photoIn2" accept="image/*" capture="environment" class="hide">
+</div></div>
+
+<div class="modal hide" id="mAsk"><div class="sheet">
+  <h3 id="askT">Xác nhận</h3><div id="askB"></div>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn b-gh" id="askNo">Không</button><button class="btn b-pri" id="askYes">Đồng ý</button></div>
+</div></div>
+
+<div id="toast" class="hide"></div>
+<div id="busy" class="hide"><div></div></div>
+<div id="fileReader" class="hide"></div>
+
+<!-- ============ VÙNG IN ============ -->
+<style id="pageStyle">@page{size:A5;margin:8mm}</style>
+<style>
+#printArea{display:none}
+.rcp{color:#000;font-family:'Be Vietnam Pro',Arial,sans-serif;font-size:12.5px;line-height:1.35;padding:6mm}
+.rcp.w80{width:72mm;padding:2mm;font-size:12px}
+.rcp.wA5{width:132mm}.rcp.wA4{width:190mm;font-size:13.5px}
+.rcp .c{text-align:center}
+.rcp .shop{font-size:1.45em;font-weight:800;text-transform:uppercase}
+.rcp .ttl{font-size:1.25em;font-weight:800;margin:8px 0 2px;letter-spacing:.5px}
+.rcp table{width:100%;border-collapse:collapse;font-size:1em;margin-top:6px}
+.rcp th{border-bottom:1.5px solid #000;border-top:1.5px solid #000;padding:4px 2px;text-align:left}
+.rcp td{padding:4px 2px;border-bottom:1px dotted #999;vertical-align:top}
+.rcp .r{text-align:right;white-space:nowrap}
+.rcp .tot td{border:0;padding:2px}
+.rcp .grand td{font-size:1.25em;font-weight:800;border-top:1.5px solid #000;padding-top:5px}
+.rcp .qr img{width:42mm;border:0}
+.rcp.w80 .qr img{width:38mm}
+.rcp .words{font-style:italic;margin-top:4px}
+.rcp .sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:10px;font-weight:600}
+.rcp .sign span{display:block;font-weight:400;font-style:italic;font-size:.9em;margin-bottom:40px}
+.rcp.w80 .sign{display:none}
+.rcp .huy{border:2px solid #c00;color:#c00;font-weight:800;text-align:center;padding:4px;margin:6px 0}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  .rcp{box-shadow:none;margin:0}
+}
+</style>
+<div id="printArea"></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+/* ====================== TIỆN ÍCH ====================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => Math.round(Number(n) || 0).toLocaleString('vi-VN');
+const vnd = n => money(n) + 'đ';
+const parseNum = s => Number(String(s || '').replace(/[^\d-]/g, '')) || 0;
+const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const today = (off = 0) => { const d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const ls = { get(k, d) { try { const v = localStorage.getItem('pos_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+             set(k, v) { try { localStorage.setItem('pos_' + k, JSON.stringify(v)); } catch (e) {} } };
+
+let toastT;
+function toast(msg, err) { const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; clearTimeout(toastT); toastT = setTimeout(() => t.className = 'hide', err ? 4000 : 2200); }
+function busy(on) { $('busy').classList.toggle('hide', !on); }
+function open(id) { $(id).classList.remove('hide'); }
+function close(id) { $(id).classList.add('hide'); if (id === 'mCam') stopCam2(); }
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-close')) close(m.id); });
+});
+function ask(title, html) {
+  return new Promise(res => {
+    $('askT').textContent = title; $('askB').innerHTML = html; open('mAsk');
+    $('askYes').onclick = () => { close('mAsk'); res(true); };
+    $('askNo').onclick = () => { close('mAsk'); res(false); };
+  });
+}
+
+/* ====== DÁN LINK WEB APP APPS SCRIPT (kết thúc bằng /exec) VÀO GIỮA HAI DẤU NHÁY ====== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwrMBQ1RNDyXjg4icOppeesXqO0Q_clFz1LhDGWHsRvcsiPGj5ujGHE6VyUeMBhi4Cx/exec';
+
+/* Gọi server: qua link API (trang GitHub Pages), google.script.run (mở trong Apps Script) hoặc giả lập */
+function api(name, ...args) {
+  return new Promise((resolve, reject) => {
+    if (API_URL && !(window.google && google.script && google.script.run)) {
+      fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, pin: S.pin, args }) })
+        .then(r => r.json())
+        .then(j => j.ok ? resolve(j.data) : reject(new Error(j.error)))
+        .catch(() => reject(new Error('Mất kết nối máy chủ. Kiểm tra mạng rồi thử lại.')));
+    } else if (window.google && google.script && google.script.run) {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(e => reject(new Error(e && e.message || e)))[name](S.pin, ...args);
+    } else if (window.MOCK) {
+      setTimeout(() => { try { resolve(window.MOCK[name](S.pin, ...args)); } catch (e) { reject(e); } }, 120);
+    } else reject(new Error('Không kết nối được server'));
+  });
+}
+
+/* Đọc số tiền bằng chữ */
+function docSo(n) {
+  n = Math.round(n);
+  if (!n) return 'Không đồng';
+  const ch = ['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+  const doc3 = (x, full) => {
+    const t = Math.floor(x / 100), c = Math.floor(x % 100 / 10), d = x % 10; let s = [];
+    if (full || t) s.push(ch[t] + ' trăm');
+    if (c > 1) { s.push(ch[c] + ' mươi'); if (d === 1) s.push('mốt'); else if (d === 5) s.push('lăm'); else if (d) s.push(ch[d]); }
+    else if (c === 1) { s.push('mười'); if (d === 5) s.push('lăm'); else if (d) s.push(ch[d]); }
+    else if (d) { if (full || t) s.push('lẻ'); s.push(ch[d]); }
+    return s.join(' ');
+  };
+  const units = ['', ' nghìn', ' triệu', ' tỷ', ' nghìn tỷ'];
+  const parts = []; let i = 0;
+  while (n > 0) { parts.push(n % 1000); n = Math.floor(n / 1000); i++; }
+  let out = [];
+  for (let k = parts.length - 1; k >= 0; k--) {
+    if (!parts[k]) continue;
+    out.push(doc3(parts[k], k < parts.length - 1) + units[k]);
+  }
+  const s = out.join(' ').replace(/\s+/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1) + ' đồng';
+}
+
+/* ====================== TRẠNG THÁI ====================== */
+const S = { pin: '', dev: ls.get('dev', 'Máy 1'), settings: {}, products: [], byMa: {}, cart: ls.get('cart', []), nk: [], pay: { m: 'TM' }, prnMode: ls.get('prn', false) };
+
+function setProducts(list) {
+  S.products = list; S.byMa = {};
+  list.forEach(p => S.byMa[String(p.ma)] = p);
+  const nh = [...new Set(list.map(p => p.nhom).filter(Boolean))];
+  $('nhomList').innerHTML = nh.map(n => `<option>${esc(n)}</option>`).join('');
+  renderCart(); if (!$('v-hh').classList.contains('hide')) renderHH();
+}
+function searchProducts(q, lim = 12) {
+  const f = fold(q).trim(); if (!f) return [];
+  const words = f.split(/\s+/);
+  const out = [];
+  for (const p of S.products) {
+    const hay = fold(p.ten + ' ' + p.ma + ' ' + (p.nhom || ''));
+    if (words.every(w => hay.includes(w))) { out.push(p); if (out.length >= lim) break; }
+  }
+  return out;
+}
+
+/* ====================== ĐĂNG NHẬP ====================== */
+$('devName').value = S.dev;
+$('lgForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  S.pin = $('pin').value.trim(); S.dev = $('devName').value; ls.set('dev', S.dev);
+  $('lgBtn').disabled = true; $('lgErr').textContent = '';
+  try {
+    const r = await api('apiLogin');
+    S.settings = r.settings; setProducts(r.products);
+    try { sessionStorage.setItem('pos_pin', S.pin); } catch (e2) {}
+    enterApp();
+  } catch (err) { $('lgErr').textContent = err.message; }
+  $('lgBtn').disabled = false;
+});
+function enterApp() {
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('shopName').textContent = S.settings.TenCuaHang || 'Cửa hàng';
+  $('devChip').textContent = S.dev;
+  $('prnMode').checked = S.prnMode; applyPrnMode();
+  $('pRemote').checked = !S.prnMode && !/máy tính/i.test(S.dev);
+  setPage(); fillSettings(); renderCart();
+  setInterval(() => api('apiProducts').then(setProducts).catch(() => {}), 120000);
+  setTimeout(() => $('q').focus(), 100);
+}
+(function autoLogin() { let p = ''; try { p = sessionStorage.getItem('pos_pin') || ''; } catch (e) {} if (p) { $('pin').value = p; $('lgBtn').click(); } })();
+
+/* ====================== ĐIỀU HƯỚNG ====================== */
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('act', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('hide', v.id !== 'v-' + b.dataset.v));
+  if (b.dataset.v !== 'ban') stopCam();
+  if (b.dataset.v === 'hd') loadHD();
+  if (b.dataset.v === 'hh') { renderHH(); api('apiProducts').then(setProducts).catch(() => {}); }
+  if (b.dataset.v === 'bc' && !$('bcOut').innerHTML) setRange('0');
+  window.scrollTo(0, 0);
+});
+
+/* ====================== QUÉT MÃ ====================== */
+let cam = null, camOn = false, lastCode = '', lastAt = 0;
+const FORMATS = () => window.Html5QrcodeSupportedFormats ? [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8, Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E, Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39, Html5QrcodeSupportedFormats.ITF, Html5QrcodeSupportedFormats.QR_CODE] : undefined;
+let actx;
+function beep(ok = true) {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = ok ? 1500 : 320; g.gain.value = .15; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + (ok ? .09 : .3)); } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(ok ? 40 : [80, 60, 80]);
+}
+function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+const camCfg = () => ({ fps: 12, qrbox: (w, h) => ({ width: Math.floor(w * .82), height: Math.floor(Math.min(h * .5, w * .45)) }), aspectRatio: 1.3333 });
+
+async function startCam() {
+  if (!window.Html5Qrcode) return toast('Chưa tải được thư viện quét mã. Kiểm tra mạng.', true);
+  try {
+    cam = cam || new Html5Qrcode('reader', { formatsToSupport: FORMATS(), useBarCodeDetectorIfSupported: true, verbose: false });
+    await cam.start({ facingMode: 'environment' }, camCfg(), code => onScan(code, 'ban'));
+    camOn = true; $('scanPh').classList.add('hide'); $('camBtn').textContent = '⏹ Tắt camera';
+  } catch (e) {
+    camOn = false;
+    $('scanMsg').innerHTML = 'Không mở được camera trực tiếp trên máy này.<br>Hãy dùng nút <b>Chụp ảnh mã</b> bên dưới.';
+    toast('Không mở được camera: ' + (e && e.message || e), true);
+  }
+}
+async function stopCam() { if (cam && camOn) { try { await cam.stop(); } catch (e) {} } camOn = false; $('scanPh').classList.remove('hide'); $('camBtn').textContent = '📷 Bật camera'; }
+$('camBtn').onclick = () => camOn ? stopCam() : startCam();
+
+async function scanPhoto(file, target) {
+  if (!file) return;
+  if (!window.Html5Qrcode) return toast('Chưa tải được thư viện quét mã', true);
+  busy(true);
+  try {
+    const fr = new Html5Qrcode('fileReader', { formatsToSupport: FORMATS(), verbose: false });
+    const code = await fr.scanFile(file, false);
+    onScan(code, target, true);
+  } catch (e) { beep(false); toast('Không đọc được mã trong ảnh. Chụp gần, rõ và thẳng hơn.', true); }
+  busy(false);
+}
+$('photoIn').onchange = e => { scanPhoto(e.target.files[0], 'ban'); e.target.value = ''; };
+
+/* Camera dạng hộp thoại (dùng cho nhập kho / form hàng hóa) */
+let cam2 = null, cam2On = false, cam2Target = '';
+async function openCam2(target) {
+  cam2Target = target; open('mCam');
+  if (!window.Html5Qrcode) return;
+  try { cam2 = cam2 || new Html5Qrcode('reader2', { formatsToSupport: FORMATS(), useBarCodeDetectorIfSupported: true, verbose: false });
+    await cam2.start({ facingMode: 'environment' }, camCfg(), code => onScan(code, cam2Target)); cam2On = true;
+  } catch (e) { toast('Không mở được camera — dùng nút chụp ảnh.', true); }
+}
+async function stopCam2() { if (cam2 && cam2On) { try { await cam2.stop(); } catch (e) {} } cam2On = false; }
+$('photoIn2').onchange = e => { scanPhoto(e.target.files[0], cam2Target); e.target.value = ''; };
+
+function onScan(code, target, fromPhoto) {
+  code = String(code).trim();
+  const now = Date.now();
+  if (!fromPhoto && code === lastCode && now - lastAt < 1600) return;
+  lastCode = code; lastAt = now;
+  if (target === 'form') { $('fMa').value = code; beep(); close('mCam'); return; }
+  if (target === 'nk') { const p = S.byMa[code]; if (p) { beep(); addNK(p); } else { beep(false); toast('Mã ' + code + ' chưa có trong danh sách hàng', true); } return; }
+  const p = S.byMa[code];
+  if (p) { beep(); flash(); addCart(p); }
+  else { beep(false); if (camOn) stopCam(); openProd(null, code, true); }
+}
+
+/* ====================== GIỎ HÀNG ====================== */
+function addCart(p, sl = 1, quiet) {
+  const it = S.cart.find(x => x.ma === p.ma);
+  if (it) it.sl += sl; else S.cart.unshift({ ma: p.ma, ten: p.ten, dv: p.dv, gia: p.gia, sl });
+  S.flashMa = p.ma; renderCart();
+  const ton = (S.byMa[p.ma] || {}).ton;
+  if (!quiet && ton != null && (it ? it.sl : sl) > ton) toast('Lưu ý: ' + p.ten + ' chỉ còn ' + ton + ' trong kho', true);
+}
+function renderCart() {
+  ls.set('cart', S.cart);
+  const tot = S.cart.reduce((a, x) => a + x.sl * x.gia, 0), n = S.cart.reduce((a, x) => a + x.sl, 0);
+  $('cartTotal').textContent = vnd(tot);
+  $('cartCnt').textContent = n ? '· ' + n + ' món' : '';
+  $('payBtn').disabled = !S.cart.length; $('payBtn').style.opacity = S.cart.length ? 1 : .5;
+  $('cartList').innerHTML = S.cart.length ? S.cart.map((x, i) => `
+    <li class="ci${x.ma === S.flashMa ? ' new' : ''}">
+      <div class="nm">${esc(x.ten)}</div>
+      <div class="tt"><b class="num">${vnd(x.sl * x.gia)}</b>
+        <div class="qty"><button data-a="m" data-i="${i}" aria-label="Bớt">−</button><input data-i="${i}" value="${x.sl}" inputmode="numeric" aria-label="Số lượng"><button data-a="p" data-i="${i}" aria-label="Thêm">+</button></div></div>
+      <div class="sub num">${vnd(x.gia)} / ${esc(x.dv || '')} · ${esc(x.ma)}</div>
+    </li>`).join('') : '<li class="empty">Chưa có hàng.<br>Quét mã vạch hoặc tìm tên hàng để thêm.</li>';
+  S.flashMa = null;
+}
+$('cartList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const it = S.cart[+b.dataset.i];
+  if (b.dataset.a === 'p') it.sl++; else { it.sl--; if (it.sl <= 0) S.cart.splice(+b.dataset.i, 1); }
+  renderCart();
+});
+$('cartList').addEventListener('change', e => {
+  if (!e.target.matches('input[data-i]')) return;
+  const i = +e.target.dataset.i, v = parseNum(e.target.value);
+  if (v <= 0) S.cart.splice(i, 1); else S.cart[i].sl = v; renderCart();
+});
+$('clearCart').onclick = async () => { if (S.cart.length && await ask('Xóa giỏ hàng?', 'Bỏ toàn bộ ' + S.cart.length + ' dòng hàng.')) { S.cart = []; renderCart(); } };
+
+/* Ô tìm kiếm: gõ tên / gõ mã / máy quét USB (gõ mã + Enter) */
+function bindSearch(inp, box, pick) {
+  let hl = 0, res = [];
+  const draw = () => {
+    res = searchProducts(inp.value);
+    box.classList.toggle('hide', !res.length);
+    box.innerHTML = res.map((p, i) => `<button type="button" data-i="${i}" class="${i === hl ? 'hl' : ''}"><span class="grow"><b>${esc(p.ten)}</b><br><span class="mut">${esc(p.ma)} · tồn ${p.ton}</span></span><b class="num">${vnd(p.gia)}</b></button>`).join('');
+  };
+  inp.addEventListener('input', () => { hl = 0; draw(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { hl = Math.min(hl + 1, res.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { hl = Math.max(hl - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const v = inp.value.trim(); if (!v) return;
+      if (S.byMa[v]) pick(S.byMa[v], v);          // khớp mã chính xác (máy quét)
+      else if (res[hl]) pick(res[hl]);
+      else if (/^\d{6,}$/.test(v)) pick(null, v); // mã lạ
+      else return;
+      inp.value = ''; box.classList.add('hide');
+    } else if (e.key === 'Escape') { box.classList.add('hide'); }
+  });
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick(res[+b.dataset.i]); inp.value = ''; box.classList.add('hide'); inp.focus(); });
+  document.addEventListener('click', e => { if (!box.contains(e.target) && e.target !== inp) box.classList.add('hide'); });
+}
+bindSearch($('q'), $('sres'), (p, code) => { if (p) { beep(); flash(); addCart(p); } else { beep(false); openProd(null, code, true); } });
+
+/* ====================== THANH TOÁN ====================== */
+function payCalc() {
+  const sub = S.cart.reduce((a, x) => a + x.sl * x.gia, 0);
+  const d = $('pDisc').value.trim();
+  let giam = /%$/.test(d) ? Math.round(sub * (parseFloat(d) || 0) / 100) : parseNum(d);
+  giam = Math.min(Math.max(giam, 0), sub);
+  const tong = sub - giam, given = parseNum($('pGiven').value);
+  return { sub, giam, tong, given, thoi: given ? given - tong : 0 };
+}
+function qrUrl(amount, info) {
+  const s = S.settings; if (!s.SoTaiKhoan || !s.NganHang) return '';
+  return `https://img.vietqr.io/image/${encodeURIComponent(s.NganHang)}-${encodeURIComponent(s.SoTaiKhoan)}-compact.png?amount=${Math.round(amount)}&addInfo=${encodeURIComponent(info || '')}&accountName=${encodeURIComponent(s.ChuTaiKhoan || '')}`;
+}
+function drawPay() {
+  const c = payCalc();
+  $('pTotal').textContent = vnd(c.tong);
+  $('pSub').textContent = c.giam ? `Tiền hàng ${vnd(c.sub)} − giảm ${vnd(c.giam)}` : `${S.cart.reduce((a, x) => a + x.sl, 0)} món`;
+  $('pChange').textContent = c.given ? (c.thoi < 0 ? 'Thiếu ' + vnd(-c.thoi) : vnd(c.thoi)) : '—';
+  $('pChange').style.color = c.thoi < 0 ? 'var(--red)' : '';
+  const sugg = [...new Set([c.tong, ...[10000, 20000, 50000, 100000, 200000, 500000].map(b => Math.ceil(c.tong / b) * b)])].filter(v => v >= c.tong).slice(0, 8);
+  $('pQuick').innerHTML = sugg.map(v => `<button type="button" data-v="${v}" class="num">${v === c.tong ? 'Đủ tiền' : money(v)}</button>`).join('');
+  $('pCash').classList.toggle('hide', S.pay.m !== 'TM');
+  $('pBank').classList.toggle('hide', S.pay.m !== 'CK');
+  if (S.pay.m === 'CK') {
+    const u = qrUrl(c.tong, 'Thanh toan ' + (S.settings.TenCuaHang || ''));
+    $('pQr').innerHTML = u ? `<img src="${esc(u)}" alt="Mã QR chuyển khoản"><div class="mut">Khách quét mã để chuyển đúng ${vnd(c.tong)}</div>` : '<div class="mut">Chưa cài số tài khoản. Vào Cài đặt để thêm mã QR.</div>';
+  }
+}
+$('payBtn').onclick = () => { if (!S.cart.length) return; stopCam(); $('pDisc').value = ''; $('pGiven').value = ''; S.pay.m = 'TM'; setSeg(); drawPay(); open('mPay'); };
+function setSeg() { document.querySelectorAll('#pMethod button').forEach(b => b.classList.toggle('act', b.dataset.m === S.pay.m)); }
+$('pMethod').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pay.m = b.dataset.m; setSeg(); drawPay(); };
+$('pDisc').oninput = drawPay; $('pGiven').oninput = drawPay;
+$('pQuick').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('pGiven').value = money(b.dataset.v); drawPay(); };
+let saving = false;
+$('pDone').onclick = async () => {
+  if (saving) return;
+  const c = payCalc();
+  if (S.pay.m === 'TM' && c.given && c.given < c.tong) return toast('Tiền khách đưa chưa đủ', true);
+  saving = true; busy(true);
+  try {
+    const remote = $('pRemote').checked && !S.prnMode;
+    const r = await api('apiSaveInvoice', { items: S.cart.map(x => ({ ma: x.ma, sl: x.sl, gia: x.gia })), giam: c.giam, khachDua: c.given, tt: S.pay.m, may: S.dev, inTaiQuay: remote });
+    r.stock.forEach(s => { if (S.byMa[s.ma]) S.byMa[s.ma].ton = s.ton; });
+    S.cart = []; renderCart(); close('mPay');
+    if (remote) { toast('Đã lưu ' + r.invoice.soHD + ' · đã gửi sang máy in quầy'); showRcp(r.invoice, false); }
+    else { showRcp(r.invoice, true); printInvoice(r.invoice); }
+  } catch (e) { toast(e.message, true); }
+  saving = false; busy(false);
+};
+
+/* ====================== HÓA ĐƠN IN ====================== */
+function rcpHTML(inv) {
+  const s = S.settings, k = (s.KhoGiay || 'A5').toUpperCase();
+  const cls = k === '80MM' ? 'w80' : k === 'A4' ? 'wA4' : 'wA5';
+  const qr = inv.tt === 'CK' && inv.trangThai !== 'HUY' ? qrUrl(inv.tong, inv.soHD) : '';
+  const rows = inv.items.map((it, i) => cls === 'w80'
+    ? `<tr><td colspan="3"><b>${esc(it.ten)}</b></td></tr><tr><td>${it.sl} × ${money(it.gia)}</td><td></td><td class="r">${money(it.sl * it.gia)}</td></tr>`
+    : `<tr><td>${i + 1}</td><td>${esc(it.ten)}</td><td>${esc(it.dv || '')}</td><td class="r">${it.sl}</td><td class="r">${money(it.gia)}</td><td class="r">${money(it.sl * it.gia)}</td></tr>`).join('');
+  const head = cls === 'w80' ? '<tr><th colspan="2">Mặt hàng</th><th class="r">T.Tiền</th></tr>' : '<tr><th>#</th><th>Tên hàng</th><th>ĐVT</th><th class="r">SL</th><th class="r">Đơn giá</th><th class="r">Thành tiền</th></tr>';
+  const sp = cls === 'w80' ? 2 : 5;
+  return `<div class="rcp ${cls}">
+    <div class="c shop">${esc(s.TenCuaHang)}</div>
+    <div class="c">${esc(s.DiaChi)}</div><div class="c">ĐT: ${esc(s.SDT)}</div>
+    <div class="c ttl">HÓA ĐƠN BÁN LẺ</div>
+    <div class="c">Số: <b>${esc(inv.soHD)}</b> · ${esc(inv.thoiGian)}</div>
+    <div class="c" style="font-size:.9em">${esc(inv.may)}</div>
+    ${inv.trangThai === 'HUY' ? '<div class="huy">HÓA ĐƠN ĐÃ HỦY</div>' : ''}
+    <table><thead>${head}</thead><tbody>${rows}</tbody>
+    <tbody class="tot">
+      <tr><td colspan="${sp}">Tổng tiền hàng</td><td class="r">${money(inv.tienHang)}</td></tr>
+      ${inv.giam ? `<tr><td colspan="${sp}">Giảm giá</td><td class="r">−${money(inv.giam)}</td></tr>` : ''}
+      <tr class="grand"><td colspan="${sp}">TỔNG CỘNG</td><td class="r">${money(inv.tong)}đ</td></tr>
+      <tr><td colspan="${sp}">Hình thức</td><td class="r">${inv.tt === 'CK' ? 'Chuyển khoản' : 'Tiền mặt'}</td></tr>
+      ${inv.tt !== 'CK' && inv.khachDua ? `<tr><td colspan="${sp}">Khách đưa</td><td class="r">${money(inv.khachDua)}</td></tr><tr><td colspan="${sp}">Tiền thối</td><td class="r">${money(inv.thoi)}</td></tr>` : ''}
+    </tbody></table>
+    <div class="words">Bằng chữ: ${esc(docSo(inv.tong))}</div>
+    ${qr ? `<div class="c qr" style="margin-top:6px"><img src="${esc(qr)}" alt=""><div>Quét mã để chuyển khoản</div></div>` : ''}
+    <div class="sign"><div>Người mua<span>(Ký, ghi rõ họ tên)</span></div><div>Người bán<span>(Ký, ghi rõ họ tên)</span></div></div>
+    <div class="c" style="margin-top:8px;font-weight:600">${esc(s.LoiCamOn)}</div>
+  </div>`;
+}
+function setPage() {
+  const k = (S.settings.KhoGiay || 'A5').toUpperCase();
+  $('pageStyle').textContent = k === '80MM' ? '@page{size:80mm auto;margin:2mm}' : k === 'A4' ? '@page{size:A4;margin:10mm}' : '@page{size:A5;margin:8mm}';
+}
+function printInvoice(inv) {
+  return new Promise(resolve => {
+    setPage();
+    $('printArea').innerHTML = rcpHTML(inv);
+    const imgs = [...$('printArea').querySelectorAll('img')];
+    let done = false;
+    const go = () => { if (done) return; done = true; setTimeout(() => { try { window.print(); } catch (e) {} resolve(); }, 60); };
+    if (!imgs.length) return go();
+    let left = imgs.length; imgs.forEach(im => { if (im.complete) { if (!--left) go(); } else im.onload = im.onerror = () => { if (!--left) go(); }; });
+    setTimeout(go, 3000);
+  });
+}
+function showRcp(inv, printed) {
+  $('rcpTitle').firstChild.textContent = inv.soHD + ' ';
+  $('rcpPrev').innerHTML = rcpHTML(inv);
+  S.curInv = inv;
+  $('rcpBtns').innerHTML = `
+    <button class="btn b-pri" data-r="print">🖨 In tại máy này</button>
+    <button class="btn b-gh" data-r="queue">Gửi máy in quầy</button>
+    ${inv.trangThai !== 'HUY' ? '<button class="btn b-red" data-r="cancel">Hủy hóa đơn</button>' : ''}
+    <span class="grow"></span><button class="btn b-yel" data-r="new">${printed === null ? 'Đóng' : 'Đơn mới'}</button>`;
+  open('mRcp');
+}
+$('rcpBtns').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; const inv = S.curInv;
+  if (b.dataset.r === 'print') printInvoice(inv);
+  if (b.dataset.r === 'queue') { try { await api('apiRequeue', inv.soHD); toast('Đã gửi sang máy in quầy'); } catch (er) { toast(er.message, true); } }
+  if (b.dataset.r === 'new') { close('mRcp'); if (!$('v-ban').classList.contains('hide')) $('q').focus(); }
+  if (b.dataset.r === 'cancel') {
+    if (!await ask('Hủy hóa đơn ' + inv.soHD + '?', 'Tồn kho của các mặt hàng sẽ được cộng trả lại. Thao tác này không hoàn tác.')) return;
+    busy(true);
+    try { setProducts(await api('apiCancelInvoice', inv.soHD, 'Hủy từ ' + S.dev)); inv.trangThai = 'HUY'; showRcp(inv, null); toast('Đã hủy hóa đơn'); if (!$('v-hd').classList.contains('hide')) loadHD(); }
+    catch (er) { toast(er.message, true); }
+    busy(false);
+  }
+};
+
+/* ====================== MÁY IN QUẦY ====================== */
+let prnTimer = null, prnBusy = false, prnCount = 0;
+function applyPrnMode() {
+  $('prnChip').classList.toggle('hide', !S.prnMode);
+  $('pRemoteWrap').classList.toggle('hide', S.prnMode);
+  clearInterval(prnTimer);
+  if (S.prnMode) { prnTimer = setInterval(pollPrints, 5000); pollPrints(); }
+}
+async function pollPrints() {
+  if (prnBusy) return; prnBusy = true;
+  try {
+    const list = await api('apiPendingPrints');
+    for (const inv of list) {
+      await api('apiMarkPrinted', inv.soHD);   // đánh dấu trước để máy khác không in trùng
+      await printInvoice(inv); prnCount++;
+      $('prnChip').textContent = '🖨 Máy in: bật · đã in ' + prnCount;
+    }
+  } catch (e) {}
+  prnBusy = false;
+}
+$('prnMode').onchange = e => { S.prnMode = e.target.checked; ls.set('prn', S.prnMode); $('pRemote').checked = !S.prnMode; applyPrnMode(); toast(S.prnMode ? 'Máy này sẽ tự in hóa đơn từ các máy bán' : 'Đã tắt chế độ máy in'); };
+
+/* ====================== DANH SÁCH HÓA ĐƠN ====================== */
+$('hdDay').value = today();
+async function loadHD() {
+  $('hdList').innerHTML = '<li class="empty">Đang tải…</li>';
+  try {
+    const list = await api('apiInvoices', $('hdDay').value); S.hd = list;
+    const ok = list.filter(x => x.trangThai !== 'HUY');
+    const sum = ok.reduce((a, x) => a + x.tong, 0), ck = ok.filter(x => x.tt === 'CK').reduce((a, x) => a + x.tong, 0);
+    $('hdSum').innerHTML = `<div class="kpi"><div class="k">Số hóa đơn</div><div class="v">${ok.length}</div></div><div class="kpi"><div class="k">Doanh thu</div><div class="v num">${money(sum)}</div></div><div class="kpi"><div class="k">Chuyển khoản</div><div class="v num">${money(ck)}</div></div>`;
+    $('hdList').innerHTML = list.length ? list.map((x, i) => `<li class="li" data-i="${i}"><div class="m"><b>${esc(x.soHD)}</b><span class="mut">${esc(x.thoiGian.slice(11, 16))} · ${esc(x.may)} · ${x.items.length} dòng</span></div>
+      ${x.trangThai === 'HUY' ? '<span class="tag red">Đã hủy</span>' : `<span class="tag ${x.tt === 'CK' ? 'grn' : ''}">${x.tt === 'CK' ? 'CK' : 'Tiền mặt'}</span>`}<b class="num">${money(x.tong)}</b></li>`).join('') : '<li class="empty">Chưa có hóa đơn trong ngày này.</li>';
+  } catch (e) { $('hdList').innerHTML = `<li class="empty">${esc(e.message)}</li>`; }
+}
+$('hdLoad').onclick = loadHD; $('hdDay').onchange = loadHD;
+$('hdList').onclick = e => { const li = e.target.closest('.li'); if (li) showRcp(S.hd[+li.dataset.i], null); };
+
+/* ====================== HÀNG HÓA ====================== */
+function renderHH() {
+  const q = $('hhQ').value, f = $('hhF').value;
+  let list = q.trim() ? searchProducts(q, 100000) : S.products.slice();
+  if (f === 'low') list = list.filter(p => p.ton <= 0 || (p.min && p.ton <= p.min));
+  $('hhCnt').textContent = '· ' + S.products.length + ' mã';
+  const shown = list.slice(0, 300);
+  $('hhList').innerHTML = shown.length ? shown.map(p => {
+    const low = p.ton <= 0 ? '<span class="tag red">Hết</span>' : p.min && p.ton <= p.min ? '<span class="tag yel">Sắp hết</span>' : '';
+    return `<li class="li" data-ma="${esc(p.ma)}"><div class="m"><b>${esc(p.ten)}</b><span class="mut">${esc(p.ma)}${p.nhom ? ' · ' + esc(p.nhom) : ''}</span></div>${low}<div style="text-align:right"><b class="num">${money(p.gia)}</b><div class="mut num">Tồn ${p.ton} ${esc(p.dv || '')}</div></div></li>`;
+  }).join('') : '<li class="empty">Chưa có hàng. Bấm “Nhập Excel” hoặc “Thêm hàng”.</li>';
+  $('hhMore').textContent = list.length > 300 ? `Đang hiện 300/${list.length} — gõ tìm để lọc` : '';
+}
+$('hhQ').oninput = renderHH; $('hhF').onchange = renderHH;
+$('hhList').onclick = e => { const li = e.target.closest('.li'); if (li) openProd(S.byMa[li.dataset.ma]); };
+$('addP').onclick = () => openProd(null, '');
+
+let prodAddCart = false;
+function openProd(p, code, fromSell) {
+  prodAddCart = !!fromSell && !p;
+  $('mpTitle').firstChild.textContent = p ? 'Sửa hàng ' : fromSell ? 'Mã mới — thêm vào danh sách ' : 'Thêm hàng ';
+  $('fMa').value = p ? p.ma : code || ''; $('fMa').readOnly = !!p;
+  $('fTen').value = p ? p.ten : ''; $('fGia').value = p ? money(p.gia) : ''; $('fVon').value = p && p.von ? money(p.von) : '';
+  $('fDv').value = p ? p.dv || '' : 'Cái'; $('fNhom').value = p ? p.nhom || '' : ''; $('fTon').value = p ? p.ton : '';
+  $('fMin').value = p && p.min ? p.min : '';
+  $('fDel').classList.toggle('hide', !p);
+  $('fAddCart').textContent = prodAddCart ? 'Sau khi lưu, món này sẽ được cho vào giỏ hàng.' : '';
+  open('mProd'); setTimeout(() => (p || code ? $('fTen') : $('fMa')).focus(), 50);
+}
+$('fMaScan').onclick = () => openCam2('form');
+$('fMaGen').onclick = () => { let c; do { c = '2' + String(Date.now()).slice(-11); } while (S.byMa[c]); $('fMa').value = c; };
+['fGia', 'fVon'].forEach(id => $(id).addEventListener('blur', e => { const v = parseNum(e.target.value); e.target.value = v ? money(v) : ''; }));
+$('fSave').onclick = async () => {
+  const p = { ma: $('fMa').value.trim(), ten: $('fTen').value.trim(), gia: parseNum($('fGia').value), von: parseNum($('fVon').value),
+              dv: $('fDv').value.trim(), nhom: $('fNhom').value.trim(), ton: parseNum($('fTon').value), min: parseNum($('fMin').value) };
+  if (!p.ma || !p.ten) return toast('Cần nhập mã vạch và tên hàng', true);
+  if (!p.gia) return toast('Cần nhập giá bán', true);
+  busy(true);
+  try {
+    const saved = await api('apiUpsertProduct', p);
+    const i = S.products.findIndex(x => x.ma === saved.ma);
+    if (i >= 0) S.products[i] = saved; else S.products.push(saved);
+    setProducts(S.products); close('mProd'); toast('Đã lưu ' + saved.ten);
+    if (prodAddCart) addCart(saved, 1, true);
+  } catch (e) { toast(e.message, true); }
+  busy(false);
+};
+$('fDel').onclick = async () => {
+  const ma = $('fMa').value;
+  if (!await ask('Xóa mặt hàng?', esc($('fTen').value) + ' sẽ bị xóa khỏi danh sách. Hóa đơn cũ không bị ảnh hưởng.')) return;
+  busy(true);
+  try { await api('apiDeleteProduct', ma); setProducts(S.products.filter(x => x.ma !== ma)); close('mProd'); toast('Đã xóa'); } catch (e) { toast(e.message, true); }
+  busy(false);
+};
+
+/* Nhập từ Excel — nhận diện tên cột tiếng Việt có/không dấu */
+$('impBtn').onclick = () => $('impFile').click();
+$('impFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.XLSX) return toast('Chưa tải được thư viện Excel', true);
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true });
+    const map = { ma: ['ma vach', 'mavach', 'barcode', 'ma hang', 'ma', 'ma sp'], ten: ['ten hang', 'tenhang', 'ten san pham', 'ten', 'san pham'], dv: ['don vi', 'dvt', 'donvi', 'don vi tinh'],
+                  gia: ['gia ban', 'giaban', 'gia le', 'gia'], von: ['gia von', 'giavon', 'gia nhap'], ton: ['ton kho', 'tonkho', 'ton', 'so luong', 'sl'], nhom: ['nhom hang', 'nhom', 'loai', 'danh muc'], min: ['ton toi thieu', 'tontoithieu', 'muc dat hang'] };
+    const cols = Object.keys(raw[0] || {}); const pickCol = {};
+    Object.keys(map).forEach(k => { for (const alias of map[k]) { const c = cols.find(c => fold(c).trim() === alias); if (c) { pickCol[k] = c; break; } } });
+    if (!pickCol.ma || !pickCol.ten) return toast('File cần có cột "Mã vạch" và "Tên hàng"', true);
+    const cell = v => typeof v === 'number' ? String(Math.round(v)) : String(v == null ? '' : v).trim();
+    const list = raw.map(r => { const o = {}; Object.keys(pickCol).forEach(k => o[k] = cell(r[pickCol[k]])); ['gia', 'von', 'ton', 'min'].forEach(k => { if (o[k] !== undefined && o[k] !== '') o[k] = parseNum(o[k]); }); return o; }).filter(o => o.ma && o.ten);
+    const isNew = list.filter(o => !S.byMa[o.ma]).length;
+    if (!await ask('Nhập ' + list.length + ' mặt hàng?', `<p>${isNew} mã mới sẽ được thêm, ${list.length - isNew} mã đã có sẽ được cập nhật tên/giá${pickCol.ton ? ' và <b>tồn kho</b>' : ''}.</p><p class="mut">Các cột nhận được: ${Object.keys(pickCol).map(k => esc(pickCol[k])).join(', ')}</p>`)) return;
+    busy(true);
+    const r = await api('apiImportProducts', list);
+    setProducts(r.products); toast(`Đã thêm ${r.them}, cập nhật ${r.sua} mặt hàng`);
+  } catch (er) { toast('Lỗi đọc file: ' + er.message, true); }
+  busy(false);
+};
+
+/* ====================== NHẬP KHO ====================== */
+function addNK(p) { const it = S.nk.find(x => x.ma === p.ma); if (it) it.sl++; else S.nk.unshift({ ma: p.ma, ten: p.ten, sl: 1, giaNhap: p.von || '' }); renderNK(); }
+function renderNK() {
+  $('nkList').innerHTML = S.nk.length ? S.nk.map((x, i) => `<li class="ci"><div class="nm">${esc(x.ten)}<div class="mut">${esc(x.ma)} · tồn hiện tại ${(S.byMa[x.ma] || {}).ton}</div></div>
+    <div class="tt"><div class="qty"><button data-a="m" data-i="${i}">−</button><input data-i="${i}" data-f="sl" value="${x.sl}" inputmode="numeric"><button data-a="p" data-i="${i}">+</button></div>
+    <input data-i="${i}" data-f="giaNhap" value="${x.giaNhap ? money(x.giaNhap) : ''}" placeholder="Giá nhập" inputmode="numeric" style="width:120px;padding:6px 8px"></div></li>`).join('') : '<li class="empty">Phiếu nhập trống.</li>';
+}
+bindSearch($('nkQ'), $('nkRes'), (p, code) => { if (p) addNK(p); else toast('Mã ' + code + ' chưa có — thêm ở tab Hàng hóa trước', true); });
+$('nkCam').onclick = () => openCam2('nk');
+$('nkList').onclick = e => { const b = e.target.closest('button[data-a]'); if (!b) return; const it = S.nk[+b.dataset.i]; if (b.dataset.a === 'p') it.sl++; else if (--it.sl <= 0) S.nk.splice(+b.dataset.i, 1); renderNK(); };
+$('nkList').onchange = e => { const t = e.target; if (!t.dataset.f) return; S.nk[+t.dataset.i][t.dataset.f] = parseNum(t.value); if (t.dataset.f === 'sl' && S.nk[+t.dataset.i].sl <= 0) S.nk.splice(+t.dataset.i, 1); renderNK(); };
+$('nkSave').onclick = async () => {
+  if (!S.nk.length) return toast('Phiếu nhập trống', true);
+  const n = S.nk.reduce((a, x) => a + x.sl, 0);
+  if (!await ask('Lưu phiếu nhập?', `${S.nk.length} mặt hàng, tổng ${n} đơn vị sẽ được cộng vào tồn kho.`)) return;
+  busy(true);
+  try { setProducts(await api('apiStockIn', S.nk.map(x => ({ ma: x.ma, sl: x.sl, giaNhap: x.giaNhap })), $('nkNote').value, S.dev)); S.nk = []; $('nkNote').value = ''; renderNK(); toast('Đã nhập kho'); }
+  catch (e) { toast(e.message, true); }
+  busy(false);
+};
+renderNK();
+
+/* ====================== BÁO CÁO ====================== */
+function setRange(p) {
+  const to = today(); let from = to;
+  if (p === '7') from = today(-6); if (p === 'm') from = to.slice(0, 8) + '01';
+  $('bcFrom').value = from; $('bcTo').value = to; loadBC();
+}
+document.querySelectorAll('#v-bc [data-p]').forEach(b => b.onclick = () => setRange(b.dataset.p));
+$('bcGo').onclick = loadBC;
+async function loadBC() {
+  $('bcOut').innerHTML = '<p class="mut">Đang tính…</p>';
+  try {
+    const r = await api('apiReport', $('bcFrom').value, $('bcTo').value);
+    const mx = Math.max(1, ...r.theoNgay.map(d => d.tien));
+    $('bcOut').innerHTML = `
+      <div class="sum3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+        <div class="kpi"><div class="k">Doanh thu</div><div class="v num">${money(r.doanhThu)}</div></div>
+        <div class="kpi"><div class="k">Lợi nhuận gộp</div><div class="v num">${money(r.loiNhuan)}</div></div>
+        <div class="kpi"><div class="k">Số hóa đơn</div><div class="v">${r.soHD}</div></div>
+        <div class="kpi"><div class="k">Tiền mặt / CK</div><div class="v num" style="font-size:18px">${money(r.tienMat)} / ${money(r.chuyenKhoan)}</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Doanh thu theo ngày</h3><div class="bars">${r.theoNgay.length ? r.theoNgay.map(d => `<div class="bar"><span>${esc(d.ngay.slice(8))}/${esc(d.ngay.slice(5, 7))}</span><i style="width:${(d.tien / mx * 100).toFixed(1)}%"></i><span class="num">${money(d.tien)}</span></div>`).join('') : '<div class="mut">Không có dữ liệu</div>'}</div></div>
+        <div class="card"><h3 style="margin:0 0 10px;font-size:17px">Bán chạy nhất</h3><table><thead><tr><th>Mặt hàng</th><th class="r">SL</th><th class="r">Tiền</th></tr></thead><tbody>${r.top.map(t => `<tr><td>${esc(t.ten)}</td><td class="r num">${t.sl}</td><td class="r num">${money(t.tien)}</td></tr>`).join('') || '<tr><td colspan="3" class="mut">Không có dữ liệu</td></tr>'}</tbody></table></div>
+      </div>
+      <p class="mut">Lợi nhuận gộp = doanh thu − giá vốn (theo giá vốn lúc bán). Hàng chưa nhập giá vốn sẽ tính lãi 100%.</p>`;
+  } catch (e) { $('bcOut').innerHTML = `<p class="mut">${esc(e.message)}</p>`; }
+}
+
+/* ====================== CÀI ĐẶT ====================== */
+function fillSettings() { document.querySelectorAll('#setForm [data-k]').forEach(el => el.value = el.dataset.k === 'MaPIN' ? '' : (S.settings[el.dataset.k] || el.value || '')); }
+$('setSave').onclick = async () => {
+  const o = {}; document.querySelectorAll('#setForm [data-k]').forEach(el => o[el.dataset.k] = el.value.trim());
+  busy(true);
+  try { await api('apiSaveSettings', o); const newPin = o.MaPIN; delete o.MaPIN; Object.assign(S.settings, o);
+    if (newPin) { S.pin = newPin; try { sessionStorage.setItem('pos_pin', newPin); } catch (e) {} }
+    $('shopName').textContent = S.settings.TenCuaHang; setPage(); fillSettings(); toast('Đã lưu cài đặt'); }
+  catch (e) { toast(e.message, true); }
+  busy(false);
+};
+$('testPrint').onclick = () => printInvoice({ soHD: 'HD-THU', thoiGian: today() + ' 08:00:00', may: S.dev, tienHang: 47000, giam: 2000, tong: 45000, khachDua: 50000, thoi: 5000, tt: 'TM', items: [{ ten: 'Bút bi Thiên Long TL-027', dv: 'Cây', sl: 5, gia: 5000 }, { ten: 'Vở kẻ ngang 96 trang', dv: 'Cuốn', sl: 2, gia: 11000 }] });
+$('logout').onclick = () => { try { sessionStorage.removeItem('pos_pin'); } catch (e) {} location.reload(); };
+}
+</script>
+</body>
+</html>
