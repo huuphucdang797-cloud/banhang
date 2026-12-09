@@ -423,8 +423,12 @@ td.r,th.r{text-align:right}
 .rcp .r{text-align:right;white-space:nowrap}
 .rcp .tot td{border:0;padding:2px}
 .rcp .grand td{font-size:1.25em;font-weight:800;border-top:1.5px solid #000;padding-top:5px}
-.rcp .qr img{width:42mm;border:0}
-.rcp.w80 .qr img{width:38mm}
+.rcp .bank{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px dashed #000;border-radius:6px;padding:6px 8px;margin-top:8px}
+.rcp .bank .bk{line-height:1.5}
+.rcp .bank .qr{text-align:center;font-size:.85em;flex:none}
+.rcp.w80 .bank{flex-direction:column;text-align:center}
+.rcp .qr img{width:34mm;border:0;display:block;margin:0 auto}
+.rcp.w80 .qr img{width:40mm}
 .rcp .words{font-style:italic;margin-top:4px}
 .rcp .sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:10px;font-weight:600}
 .rcp .sign span{display:block;font-weight:400;font-style:italic;font-size:.9em;margin-bottom:40px}
@@ -755,7 +759,7 @@ $('pDone').onclick = async () => {
 function rcpHTML(inv) {
   const s = S.settings, k = (s.KhoGiay || 'A5').toUpperCase();
   const cls = k === '80MM' ? 'w80' : k === 'A4' ? 'wA4' : 'wA5';
-  const qr = inv.tt === 'CK' && inv.trangThai !== 'HUY' ? qrUrl(inv.tong, inv.soHD) : '';
+  const qr = inv.trangThai !== 'HUY' ? qrUrl(inv.tong, inv.soHD) : '';
   const rows = inv.items.map((it, i) => cls === 'w80'
     ? `<tr><td colspan="3"><b>${esc(it.ten)}</b></td></tr><tr><td>${it.sl} × ${money(it.gia)}</td><td></td><td class="r">${money(it.sl * it.gia)}</td></tr>`
     : `<tr><td>${i + 1}</td><td>${esc(it.ten)}</td><td>${esc(it.dv || '')}</td><td class="r">${it.sl}</td><td class="r">${money(it.gia)}</td><td class="r">${money(it.sl * it.gia)}</td></tr>`).join('');
@@ -777,7 +781,10 @@ function rcpHTML(inv) {
       ${inv.tt !== 'CK' && inv.khachDua ? `<tr><td colspan="${sp}">Khách đưa</td><td class="r">${money(inv.khachDua)}</td></tr><tr><td colspan="${sp}">Tiền thối</td><td class="r">${money(inv.thoi)}</td></tr>` : ''}
     </tbody></table>
     <div class="words">Bằng chữ: ${esc(docSo(inv.tong))}</div>
-    ${qr ? `<div class="c qr" style="margin-top:6px"><img src="${esc(qr)}" alt=""><div>Quét mã để chuyển khoản</div></div>` : ''}
+    ${s.SoTaiKhoan ? `<div class="bank">
+      <div class="bk"><b>Thông tin chuyển khoản</b><div>Ngân hàng: <b>${esc(s.NganHang)}</b></div><div>Số TK: <b>${esc(s.SoTaiKhoan)}</b></div><div>Chủ TK: <b>${esc(s.ChuTaiKhoan)}</b></div><div>Nội dung: <b>${esc(inv.soHD)}</b></div></div>
+      ${qr ? `<div class="qr"><img src="${esc(qr)}" alt=""><div>Quét để trả ${money(inv.tong)}đ</div></div>` : ''}
+    </div>` : ''}
     <div class="sign"><div>Người mua<span>(Ký, ghi rõ họ tên)</span></div><div>Người bán<span>(Ký, ghi rõ họ tên)</span></div></div>
     <div class="c" style="margin-top:8px;font-weight:600">${esc(s.LoiCamOn)}</div>
   </div>`;
