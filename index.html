@@ -294,6 +294,9 @@ td.r,th.r{text-align:right}
 .form label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:5px}
 .form .full{grid-column:1/-1}
 @media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{display:inline-flex;align-items:center;gap:4px;background:#eef2ff;color:var(--blue);border-radius:99px;padding:3px 4px 3px 10px;font-size:14px;font-weight:600}
+.chips button{width:26px;height:26px;border-radius:50%;color:var(--red);font-size:18px;line-height:1}
 .sw{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;background:#fff8e1;border:1.5px solid #ffe08a;margin-bottom:14px}
 .sw input{width:26px;height:26px;flex:none}
 </style>
@@ -377,6 +380,9 @@ td.r,th.r{text-align:right}
   <h3 id="mpTitle">Thêm hàng <button class="x" data-close>×</button></h3>
   <div class="form">
     <label class="full">Mã vạch<span class="row"><input id="fMa" class="grow" inputmode="numeric"><button class="btn b-gh" id="fMaScan" type="button" style="min-height:44px">📷</button><button class="btn b-gh" id="fMaGen" type="button" style="min-height:44px" title="Tạo mã cho hàng không có mã vạch">Tạo mã</button></span></label>
+    <label class="full">Mã vạch phụ <span class="mut" style="font-weight:400">(cùng một hàng nhưng khác mã vạch: màu khác, hộp/lẻ…)</span>
+      <div class="chips" id="fPhuList"></div>
+      <span class="row"><input id="fPhuIn" class="grow" inputmode="numeric" placeholder="Gõ hoặc quét thêm mã rồi bấm +"><button class="btn b-gh" id="fPhuScan" type="button" style="min-height:44px">📷</button><button class="btn b-gh" id="fPhuAdd" type="button" style="min-height:44px">+</button></span></label>
     <label class="full">Tên hàng<input id="fTen"></label>
     <label>Giá bán<input id="fGia" inputmode="numeric"></label>
     <label>Giá vốn<input id="fVon" inputmode="numeric"></label>
@@ -389,6 +395,19 @@ td.r,th.r{text-align:right}
   <datalist id="nhomList"></datalist>
   <div class="row" style="margin-top:14px"><button class="btn b-red hide" id="fDel">Xóa</button><span class="grow"></span><button class="btn b-pri" id="fSave">Lưu</button></div>
   <div class="mut" id="fAddCart" style="margin-top:8px"></div>
+</div></div>
+
+<div class="modal hide" id="mUnk"><div class="sheet">
+  <h3>Mã vạch mới <button class="x" data-close>×</button></h3>
+  <div class="payTotal" style="background:#14213d"><div class="mut" style="color:#c8d2ec">Chưa có trong danh sách</div><div class="num" id="uCode" style="font-size:26px;font-weight:800"></div></div>
+  <p style="margin:14px 0 6px;font-weight:700">Mã này là của hàng có sẵn? (vd cùng loại bút, khác màu)</p>
+  <div class="search" style="margin-top:0">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64708a" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input id="uQ" placeholder="Tìm tên hàng, vd: G161" autocomplete="off">
+  </div>
+  <div id="uRes" style="margin-top:6px;max-height:260px;overflow:auto"></div>
+  <div class="mut" style="margin:6px 0 12px">Chọn hàng → mã này được gắn vào hàng đó, lần sau quét là ra luôn.</div>
+  <button class="btn b-pri b-big" id="uNew">+ Không, tạo hàng mới với mã này</button>
 </div></div>
 
 <div class="modal hide" id="mCam"><div class="sheet">
@@ -523,7 +542,7 @@ const S = { pin: '', dev: ls.get('dev', 'Máy 1'), settings: {}, products: [], b
 
 function setProducts(list) {
   S.products = list; S.byMa = {};
-  list.forEach(p => S.byMa[String(p.ma)] = p);
+  list.forEach(p => { S.byMa[String(p.ma)] = p; (p.phu || []).forEach(c => { if (!S.byMa[c]) S.byMa[c] = p; }); });
   const nh = [...new Set(list.map(p => p.nhom).filter(Boolean))];
   $('nhomList').innerHTML = nh.map(n => `<option>${esc(n)}</option>`).join('');
   renderCart(); if (!$('v-hh').classList.contains('hide')) renderHH();
@@ -533,7 +552,7 @@ function searchProducts(q, lim = 12) {
   const words = f.split(/\s+/);
   const out = [];
   for (const p of S.products) {
-    const hay = fold(p.ten + ' ' + p.ma + ' ' + (p.nhom || ''));
+    const hay = fold(p.ten + ' ' + p.ma + ' ' + (p.nhom || '') + ' ' + (p.phu || []).join(' '));
     if (words.every(w => hay.includes(w))) { out.push(p); if (out.length >= lim) break; }
   }
   return out;
@@ -636,11 +655,36 @@ function onScan(code, target, fromPhoto) {
   if (!fromPhoto && code === lastCode && now - lastAt < 1600) return;
   lastCode = code; lastAt = now;
   if (target === 'form') { $('fMa').value = code; beep(); close('mCam'); return; }
+  if (target === 'phu') { beep(); close('mCam'); addPhu(code); return; }
   if (target === 'nk') { const p = S.byMa[code]; if (p) { beep(); addNK(p); } else { beep(false); toast('Mã ' + code + ' chưa có trong danh sách hàng', true); } return; }
   const p = S.byMa[code];
   if (p) { beep(); flash(); addCart(p); }
-  else { beep(false); if (camOn) stopCam(); openProd(null, code, true); }
+  else { beep(false); if (camOn) stopCam(); openUnknown(code); }
 }
+
+/* Mã lạ: gắn vào hàng có sẵn hoặc tạo hàng mới */
+let unkCode = '';
+function openUnknown(code) {
+  unkCode = code; $('uCode').textContent = code; $('uQ').value = ''; $('uRes').innerHTML = '';
+  open('mUnk'); setTimeout(() => $('uQ').focus(), 60);
+}
+$('uQ').addEventListener('input', () => {
+  const res = searchProducts($('uQ').value, 15);
+  $('uRes').innerHTML = res.map(p => `<button type="button" class="li" style="width:100%;text-align:left" data-ma="${esc(p.ma)}"><span class="m"><b>${esc(p.ten)}</b><span class="mut">${esc(p.ma)}${(p.phu || []).length ? ' · +' + p.phu.length + ' mã phụ' : ''}</span></span><b class="num">${money(p.gia)}</b></button>`).join('') || ($('uQ').value.trim() ? '<div class="mut">Không thấy hàng nào</div>' : '');
+});
+$('uRes').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-ma]'); if (!b) return;
+  const p = S.byMa[b.dataset.ma];
+  if (!await ask('Gắn mã vạch?', `Gắn mã <b>${esc(unkCode)}</b> vào <b>${esc(p.ten)}</b>.<br>Bán mã này sẽ trừ chung tồn kho của hàng đó.`)) return;
+  busy(true);
+  try {
+    const saved = await api('apiAddBarcode', p.ma, unkCode);
+    const i = S.products.findIndex(x => x.ma === saved.ma); S.products[i] = saved; setProducts(S.products);
+    close('mUnk'); addCart(saved); toast('Đã gắn mã và thêm vào giỏ');
+  } catch (er) { toast(er.message, true); }
+  busy(false);
+});
+$('uNew').onclick = () => { close('mUnk'); openProd(null, unkCode, true); };
 
 /* ====================== GIỎ HÀNG ====================== */
 function addCart(p, sl = 1, quiet) {
@@ -703,7 +747,7 @@ function bindSearch(inp, box, pick) {
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick(res[+b.dataset.i]); inp.value = ''; box.classList.add('hide'); inp.focus(); });
   document.addEventListener('click', e => { if (!box.contains(e.target) && e.target !== inp) box.classList.add('hide'); });
 }
-bindSearch($('q'), $('sres'), (p, code) => { if (p) { beep(); flash(); addCart(p); } else { beep(false); openProd(null, code, true); } });
+bindSearch($('q'), $('sres'), (p, code) => { if (p) { beep(); flash(); addCart(p); } else { beep(false); openUnknown(code); } });
 
 /* ====================== THANH TOÁN ====================== */
 function payCalc() {
@@ -877,7 +921,7 @@ function renderHH() {
   const shown = list.slice(0, 300);
   $('hhList').innerHTML = shown.length ? shown.map(p => {
     const low = p.ton <= 0 ? '<span class="tag red">Hết</span>' : p.min && p.ton <= p.min ? '<span class="tag yel">Sắp hết</span>' : '';
-    return `<li class="li" data-ma="${esc(p.ma)}"><div class="m"><b>${esc(p.ten)}</b><span class="mut">${esc(p.ma)}${p.nhom ? ' · ' + esc(p.nhom) : ''}</span></div>${low}<div style="text-align:right"><b class="num">${money(p.gia)}</b><div class="mut num">Tồn ${p.ton} ${esc(p.dv || '')}</div></div></li>`;
+    return `<li class="li" data-ma="${esc(p.ma)}"><div class="m"><b>${esc(p.ten)}</b><span class="mut">${esc(p.ma)}${(p.phu || []).length ? ' · +' + p.phu.length + ' mã' : ''}${p.nhom ? ' · ' + esc(p.nhom) : ''}</span></div>${low}<div style="text-align:right"><b class="num">${money(p.gia)}</b><div class="mut num">Tồn ${p.ton} ${esc(p.dv || '')}</div></div></li>`;
   }).join('') : '<li class="empty">Chưa có hàng. Bấm “Nhập Excel” hoặc “Thêm hàng”.</li>';
   $('hhMore').textContent = list.length > 300 ? `Đang hiện 300/${list.length} — gõ tìm để lọc` : '';
 }
@@ -893,16 +937,29 @@ function openProd(p, code, fromSell) {
   $('fTen').value = p ? p.ten : ''; $('fGia').value = p ? money(p.gia) : ''; $('fVon').value = p && p.von ? money(p.von) : '';
   $('fDv').value = p ? p.dv || '' : 'Cái'; $('fNhom').value = p ? p.nhom || '' : ''; $('fTon').value = p ? p.ton : '';
   $('fMin').value = p && p.min ? p.min : '';
+  S.fPhu = p ? (p.phu || []).slice() : []; drawPhu(); $('fPhuIn').value = '';
   $('fDel').classList.toggle('hide', !p);
   $('fAddCart').textContent = prodAddCart ? 'Sau khi lưu, món này sẽ được cho vào giỏ hàng.' : '';
   open('mProd'); setTimeout(() => (p || code ? $('fTen') : $('fMa')).focus(), 50);
 }
 $('fMaScan').onclick = () => openCam2('form');
+function drawPhu() { $('fPhuList').innerHTML = S.fPhu.map((c, i) => `<span>${esc(c)}<button type="button" data-i="${i}" aria-label="Bỏ mã">×</button></span>`).join(''); }
+function addPhu(c) {
+  c = String(c || '').trim(); if (!c) return;
+  const owner = S.byMa[c];
+  if (c === $('fMa').value.trim() || S.fPhu.includes(c)) return toast('Mã này đã có');
+  if (owner && owner.ma !== $('fMa').value.trim()) return toast('Mã ' + c + ' đã thuộc hàng: ' + owner.ten, true);
+  S.fPhu.push(c); drawPhu(); $('fPhuIn').value = '';
+}
+$('fPhuAdd').onclick = () => addPhu($('fPhuIn').value);
+$('fPhuIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addPhu($('fPhuIn').value); } });
+$('fPhuList').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.fPhu.splice(+b.dataset.i, 1); drawPhu(); };
+$('fPhuScan').onclick = () => openCam2('phu');
 $('fMaGen').onclick = () => { let c; do { c = '2' + String(Date.now()).slice(-11); } while (S.byMa[c]); $('fMa').value = c; };
 ['fGia', 'fVon'].forEach(id => $(id).addEventListener('blur', e => { const v = parseNum(e.target.value); e.target.value = v ? money(v) : ''; }));
 $('fSave').onclick = async () => {
   const p = { ma: $('fMa').value.trim(), ten: $('fTen').value.trim(), gia: parseNum($('fGia').value), von: parseNum($('fVon').value),
-              dv: $('fDv').value.trim(), nhom: $('fNhom').value.trim(), ton: parseNum($('fTon').value), min: parseNum($('fMin').value) };
+              dv: $('fDv').value.trim(), nhom: $('fNhom').value.trim(), ton: parseNum($('fTon').value), min: parseNum($('fMin').value), phu: S.fPhu.slice() };
   if (!p.ma || !p.ten) return toast('Cần nhập mã vạch và tên hàng', true);
   if (!p.gia) return toast('Cần nhập giá bán', true);
   busy(true);
@@ -932,7 +989,7 @@ $('impFile').onchange = async e => {
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
     const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true });
     const map = { ma: ['ma vach', 'mavach', 'barcode', 'ma hang', 'ma', 'ma sp'], ten: ['ten hang', 'tenhang', 'ten san pham', 'ten', 'san pham'], dv: ['don vi', 'dvt', 'donvi', 'don vi tinh'],
-                  gia: ['gia ban', 'giaban', 'gia le', 'gia'], von: ['gia von', 'giavon', 'gia nhap'], ton: ['ton kho', 'tonkho', 'ton', 'so luong', 'sl'], nhom: ['nhom hang', 'nhom', 'loai', 'danh muc'], min: ['ton toi thieu', 'tontoithieu', 'muc dat hang'] };
+                  gia: ['gia ban', 'giaban', 'gia le', 'gia'], von: ['gia von', 'giavon', 'gia nhap'], ton: ['ton kho', 'tonkho', 'ton', 'so luong', 'sl'], nhom: ['nhom hang', 'nhom', 'loai', 'danh muc'], min: ['ton toi thieu', 'tontoithieu', 'muc dat hang'], phu: ['ma vach phu', 'ma phu', 'mavachphu', 'ma khac'] };
     const cols = Object.keys(raw[0] || {}); const pickCol = {};
     Object.keys(map).forEach(k => { for (const alias of map[k]) { const c = cols.find(c => fold(c).trim() === alias); if (c) { pickCol[k] = c; break; } } });
     if (!pickCol.ma || !pickCol.ten) return toast('File cần có cột "Mã vạch" và "Tên hàng"', true);
